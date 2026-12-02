@@ -1,0 +1,82 @@
+{
+  "name": "Weekly Nature Careers Biotech & Bioinformatics Job Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "weekly-trigger-nc",
+      "name": "Weekly Monday 8AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~nature-careers-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"location\": \"United States\",\n  \"discipline\": \"biomedicine\",\n  \"postedWithinDays\": 7,\n  \"includeDetails\": true,\n  \"maxResults\": 50,\n  \"proxyConfiguration\": { \"useApifyProxy\": false }\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "run-nature-actor",
+      "name": "Run Nature Careers Scraper (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "n1", "name": "jobId", "value": "={{ $json.jobId }}", "type": "string" },
+            { "id": "n2", "name": "title", "value": "={{ $json.title }}", "type": "string" },
+            { "id": "n3", "name": "employer", "value": "={{ $json.employer }}", "type": "string" },
+            { "id": "n4", "name": "location", "value": "={{ $json.location }}", "type": "string" },
+            { "id": "n5", "name": "salaryText", "value": "={{ $json.salaryText }}", "type": "string" },
+            { "id": "n6", "name": "salaryMin", "value": "={{ $json.salaryMin }}", "type": "number" },
+            { "id": "n7", "name": "salaryCurrency", "value": "={{ $json.salaryCurrency }}", "type": "string" },
+            { "id": "n8", "name": "closingDate", "value": "={{ $json.closingDate }}", "type": "string" },
+            { "id": "n9", "name": "externalApplyUrl", "value": "={{ $json.externalApplyUrl || $json.applyUrl }}", "type": "string" },
+            { "id": "n10", "name": "url", "value": "={{ $json.url }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-job-digest",
+      "name": "Format Job Record for Slack / Sheets",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Monday 8AM Trigger": {
+      "main": [[{ "node": "Run Nature Careers Scraper (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Run Nature Careers Scraper (Apify)": {
+      "main": [[{ "node": "Format Job Record for Slack / Sheets", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

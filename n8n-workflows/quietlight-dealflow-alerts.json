@@ -1,0 +1,81 @@
+{
+  "name": "Daily Quiet Light M&A SaaS & FBA Deal-Flow Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "daily-trigger-ql",
+      "name": "Daily 8AM Deal-Flow Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~quietlight-listings-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"status\": \"available\",\n  \"category\": \"all\",\n  \"minIncome\": 250000,\n  \"includeDetails\": true,\n  \"maxResults\": 50,\n  \"proxyConfiguration\": { \"useApifyProxy\": false }\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "run-quietlight-actor",
+      "name": "Run Quiet Light Listings Scraper (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "q1", "name": "listingId", "value": "={{ $json.listingId }}", "type": "string" },
+            { "id": "q2", "name": "title", "value": "={{ $json.title }}", "type": "string" },
+            { "id": "q3", "name": "category", "value": "={{ $json.category }}", "type": "string" },
+            { "id": "q4", "name": "askingPrice", "value": "={{ $json.askingPrice }}", "type": "number" },
+            { "id": "q5", "name": "revenue", "value": "={{ $json.revenue }}", "type": "number" },
+            { "id": "q6", "name": "sdeIncome", "value": "={{ $json.income }}", "type": "number" },
+            { "id": "q7", "name": "profitMarginPct", "value": "={{ $json.profitMarginPct }}", "type": "number" },
+            { "id": "q8", "name": "calculatedMultiple", "value": "={{ $json.calculatedMultiple }}", "type": "number" },
+            { "id": "q9", "name": "advisorName", "value": "={{ $json.advisorName }}", "type": "string" },
+            { "id": "q10", "name": "url", "value": "={{ $json.url }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-ma-deal",
+      "name": "Format Deal-Flow Record for Airtable / Slack",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Daily 8AM Deal-Flow Trigger": {
+      "main": [[{ "node": "Run Quiet Light Listings Scraper (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Run Quiet Light Listings Scraper (Apify)": {
+      "main": [[{ "node": "Format Deal-Flow Record for Airtable / Slack", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

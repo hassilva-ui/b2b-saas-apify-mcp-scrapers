@@ -1,0 +1,81 @@
+{
+  "name": "Weekly HubSpot Elite & Diamond Agencies to Google Sheets / Clay",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-hubspot",
+      "name": "Weekly Monday 9AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~hubspot-solutions-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"partnerTier\": [\"elite\", \"diamond\"],\n  \"country\": [\"US\"],\n  \"sortBy\": \"PROFILE_SOLUTIONS_PARTNER_TIER\",\n  \"maxResults\": 50,\n  \"includeDetails\": true,\n  \"includeReviews\": false,\n  \"proxyConfiguration\": { \"useApifyProxy\": false }\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "run-hubspot-actor",
+      "name": "Run HubSpot Solutions Scraper (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f1", "name": "agencyName", "value": "={{ $json.name }}", "type": "string" },
+            { "id": "f2", "name": "partnerTier", "value": "={{ $json.partnerTier }}", "type": "string" },
+            { "id": "f3", "name": "websiteDomain", "value": "={{ $json.websiteDomain }}", "type": "string" },
+            { "id": "f4", "name": "websiteUrl", "value": "={{ $json.websiteUrl }}", "type": "string" },
+            { "id": "f5", "name": "rating", "value": "={{ $json.rating }}", "type": "number" },
+            { "id": "f6", "name": "reviewCount", "value": "={{ $json.reviewCount }}", "type": "number" },
+            { "id": "f7", "name": "countries", "value": "={{ ($json.countries || []).join(', ') }}", "type": "string" },
+            { "id": "f8", "name": "budgets", "value": "={{ ($json.budgets || []).join(', ') }}", "type": "string" },
+            { "id": "f9", "name": "profileUrl", "value": "={{ $json.profileUrl }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-b2b-lead",
+      "name": "Normalize CRM / Clay Lead Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Monday 9AM Trigger": {
+      "main": [[{ "node": "Run HubSpot Solutions Scraper (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Run HubSpot Solutions Scraper (Apify)": {
+      "main": [[{ "node": "Normalize CRM / Clay Lead Fields", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
