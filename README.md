@@ -1,5 +1,7 @@
 # B2B Cloud, SaaS Marketplaces, Agency Directories, M&A & Biotech Scrapers (Apify + MCP + n8n)
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/hassilva-ui-b2b-saas-apify-mcp-scrapers-7uhvhz?v=604cf49fff53db683e08c18958dd1689)](https://m8ven.ai/mcp/hassilva-ui-b2b-saas-apify-mcp-scrapers-7uhvhz?s=readme)
+
 A curated suite of **9 ultra-fast, HTTP-direct Apify Actors** (256 MB RAM, ~2–9s runs, zero headless browser bloat, `$0` default proxy cost, `$0` platform usage fees) built for **B2B lead generation, Clay/CRM enrichment, SaaS intelligence, M&A valuation comps, scientific recruiting, n8n/Make automation, and AI agents via Apify MCP**.
 
 > **Free to Test:** Every Actor works inside Apify's **$5/month free tier** — extract **200 to 1,000+ verified records free** before spending a dollar.
