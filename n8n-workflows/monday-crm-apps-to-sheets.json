@@ -1,0 +1,103 @@
+{
+  "name": "monday.com Top CRM Apps (Installs & Developer Emails) to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "c1b2c3d4-3001-4000-8000-000000000001",
+      "name": "Weekly Monday 10AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~monday-marketplace-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"category\": \"crm\",\n  \"minInstalls\": 500,\n  \"hasDeveloperEmail\": true,\n  \"sortBy\": \"installs_desc\",\n  \"maxResults\": 100\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "c1b2c3d4-3001-4000-8000-000000000002",
+      "name": "Scrape monday.com CRM Apps (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f1", "name": "appName", "value": "={{ $json.name }}", "type": "string" },
+            { "id": "f2", "name": "installsCount", "value": "={{ $json.installsCount }}", "type": "number" },
+            { "id": "f3", "name": "rating", "value": "={{ $json.rating }}", "type": "number" },
+            { "id": "f4", "name": "developerName", "value": "={{ $json.developerName }}", "type": "string" },
+            { "id": "f5", "name": "developerEmail", "value": "={{ $json.developerEmail }}", "type": "string" },
+            { "id": "f6", "name": "websiteDomain", "value": "={{ $json.websiteDomain }}", "type": "string" },
+            { "id": "f7", "name": "partnerTier", "value": "={{ $json.partnerTier }}", "type": "string" },
+            { "id": "f8", "name": "soc2Certified", "value": "={{ $json.securityCompliance?.soc2Certified ?? '' }}", "type": "string" },
+            { "id": "f9", "name": "marketplaceUrl", "value": "={{ $json.marketplaceUrl }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1b2c3d4-3001-4000-8000-000000000003",
+      "name": "Format SaaS Intelligence Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "monday CRM Apps" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["marketplaceUrl"]
+        },
+        "options": {}
+      },
+      "id": "c1b2c3d4-3001-4000-8000-000000000004",
+      "name": "Upsert SaaS Leads to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Monday 10AM Trigger": {
+      "main": [[{ "node": "Scrape monday.com CRM Apps (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Scrape monday.com CRM Apps (Apify)": {
+      "main": [[{ "node": "Format SaaS Intelligence Row", "type": "main", "index": 0 }]]
+    },
+    "Format SaaS Intelligence Row": {
+      "main": [[{ "node": "Upsert SaaS Leads to Google Sheets", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}
