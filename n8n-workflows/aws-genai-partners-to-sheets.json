@@ -1,0 +1,102 @@
+{
+  "name": "AWS Premier Generative AI Partners to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "b1b2c3d4-2001-4000-8000-000000000001",
+      "name": "Weekly Monday 9AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~aws-partners-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"country\": \"United States\",\n  \"partnerTier\": \"Premier\",\n  \"competency\": \"Generative AI\",\n  \"includeDetails\": true,\n  \"maxResults\": 50\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "b1b2c3d4-2001-4000-8000-000000000002",
+      "name": "Scrape AWS GenAI Partners (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f1", "name": "partnerName", "value": "={{ $json.name }}", "type": "string" },
+            { "id": "f2", "name": "websiteDomain", "value": "={{ $json.websiteDomain }}", "type": "string" },
+            { "id": "f3", "name": "partnerTier", "value": "={{ $json.partnerTier }}", "type": "string" },
+            { "id": "f4", "name": "primaryPath", "value": "={{ $json.primaryPath }}", "type": "string" },
+            { "id": "f5", "name": "certificationsCount", "value": "={{ $json.certificationsCount }}", "type": "number" },
+            { "id": "f6", "name": "customerLaunchesCount", "value": "={{ $json.customerLaunchesCount }}", "type": "number" },
+            { "id": "f7", "name": "hqCountry", "value": "={{ $json.headquarters?.country || '' }}", "type": "string" },
+            { "id": "f8", "name": "profileUrl", "value": "={{ $json.profileUrl }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-2001-4000-8000-000000000003",
+      "name": "Format AWS Account Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "AWS GenAI Partners" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["websiteDomain"]
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-2001-4000-8000-000000000004",
+      "name": "Upsert Accounts to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Monday 9AM Trigger": {
+      "main": [[{ "node": "Scrape AWS GenAI Partners (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Scrape AWS GenAI Partners (Apify)": {
+      "main": [[{ "node": "Format AWS Account Row", "type": "main", "index": 0 }]]
+    },
+    "Format AWS Account Row": {
+      "main": [[{ "node": "Upsert Accounts to Google Sheets", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}
