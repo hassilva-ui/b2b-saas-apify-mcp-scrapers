@@ -1,0 +1,276 @@
+{
+  "name": "Google Cloud Partners ICP Lead Pipeline with Free DNS MX Verification to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google Cloud Partners ICP Lead Pipeline (with Free DNS MX Verification)\n\n### What this workflow does\n1. Pulls verified **Google Cloud Partners** (direct email, phone, tier, specializations, domain) via a fast HTTP API (no headless browser).\n2. **Deduplicates** records by root domain and filters out freemail/invalid contacts.\n3. Computes an **ICP Fit Score (0–100)** based on partner tier, specialization count, and contact completeness.\n4. Runs a **free DNS MX lookup** via Cloudflare DNS-over-HTTPS (zero API key required) to verify the domain accepts email and detect Google Workspace / Microsoft 365 / enterprise gateways.\n5. **Routes leads into two Google Sheets tabs**: `Ready_For_Outreach` (high ICP + valid MX) and `Needs_Enrichment` (incomplete or lower-fit leads).\n\n### Prerequisites\n- **Apify account** (free $5/mo credit covers ~400 leads): [Google Cloud Partner Finder Actor](https://apify.com/hassilva/google-cloud-partners-scraper)\n- **Google Sheets OAuth2** credential in n8n + a spreadsheet with two tabs: `Ready_For_Outreach` and `Needs_Enrichment`.",
+        "height": 420,
+        "width": 440,
+        "color": 4
+      },
+      "id": "sn-overview-0001",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-260, -180]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1: Configure Target ICP & Apify Token\n- Edit **Configure Target ICP** to set `country`, `partnerTier` (`Diamond`, `Premier`, `Partner`), `product` (`Artificial Intelligence`, `Data Analytics`, `Security`, etc.), `minIcpScore`, and `maxResults` (start with `10` to test).\n- In **Fetch Google Cloud Partners (Apify)**, select your **HTTP Header Auth** credential with:\n  - Name: `Authorization`\n  - Value: `Bearer YOUR_APIFY_API_TOKEN`",
+        "height": 220,
+        "width": 520,
+        "color": 5
+      },
+      "id": "sn-step1-0002",
+      "name": "Sticky Note - Step 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, -180]
+    },
+    {
+      "parameters": {
+        "content": "### Step 2: Deduplicate, Score ICP & Verify DNS MX\n- Deduplicates by `websiteDomain`.\n- Scores every partner (`0–100`) and flags freemail addresses.\n- Queries **Cloudflare DoH (`1.1.1.1`)** to validate MX records and identify Google Workspace / Microsoft 365 before leads ever hit your CRM or cold outreach tool.",
+        "height": 220,
+        "width": 680,
+        "color": 6
+      },
+      "id": "sn-step2-0003",
+      "name": "Sticky Note - Step 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [780, -180]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Route to Google Sheets\n- **TRUE branch (`Outreach-Ready`):** Valid MX + direct corporate email + `icpScore >= minIcpScore` → upserted into `Ready_For_Outreach`.\n- **FALSE branch (`Needs Review`):** Missing email, invalid MX, or lower ICP score → logged to `Needs_Enrichment` so no data is silently lost.\n- Replace `YOUR_GOOGLE_SHEET_ID` in both Sheets nodes.",
+        "height": 220,
+        "width": 540,
+        "color": 3
+      },
+      "id": "sn-step3-0004",
+      "name": "Sticky Note - Step 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1500, -180]
+    },
+    {
+      "parameters": {},
+      "id": "node-manual-0001",
+      "name": "Run Manually (Test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 120]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-0002",
+      "name": "Weekly Monday 8AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "cfg-1", "name": "country", "value": "US", "type": "string" },
+            { "id": "cfg-2", "name": "partnerTier", "value": "Diamond", "type": "string" },
+            { "id": "cfg-3", "name": "product", "value": "Artificial Intelligence", "type": "string" },
+            { "id": "cfg-4", "name": "maxResults", "value": 10, "type": "number" },
+            { "id": "cfg-5", "name": "minIcpScore", "value": 55, "type": "number" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config-0003",
+      "name": "Configure Target ICP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~google-cloud-partners-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ country: $json.country, partnerTier: $json.partnerTier, product: $json.product, hasEmailOnly: false, maxResults: $json.maxResults }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "node-apify-0004",
+      "name": "Fetch Google Cloud Partners (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 220],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "websiteDomain",
+        "options": {}
+      },
+      "id": "node-dedupe-0005",
+      "name": "Deduplicate by Domain",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [940, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const minIcpScore = $('Configure Target ICP').first().json.minIcpScore ?? 55;\nconst freemailDomains = new Set(['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'proton.me', 'protonmail.com']);\n\nreturn items.map((item) => {\n  const d = item.json;\n  const rawEmail = (d.email || '').trim().toLowerCase();\n  const emailDomain = rawEmail.includes('@') ? rawEmail.split('@')[1] : (d.websiteDomain || '').trim().toLowerCase();\n  const isFreemail = freemailDomains.has(emailDomain);\n  const hasDirectCorporateEmail = Boolean(rawEmail && rawEmail.includes('@') && !isFreemail);\n\n  const tier = String(d.partnerTier || '').toLowerCase();\n  let icpScore = 0;\n  if (tier.includes('diamond')) icpScore += 40;\n  else if (tier.includes('premier')) icpScore += 25;\n  else icpScore += 10;\n\n  const specs = Number(d.specializationCount || 0);\n  icpScore += Math.min(specs * 5, 25);\n  if (hasDirectCorporateEmail) icpScore += 25;\n  if (d.phone) icpScore += 10;\n\n  return {\n    json: {\n      partnerName: d.name || '',\n      partnerTier: d.partnerTier || '',\n      basedIn: d.basedIn || '',\n      websiteDomain: d.websiteDomain || emailDomain || '',\n      directEmail: rawEmail,\n      emailDomain,\n      isFreemail,\n      hasDirectCorporateEmail,\n      phone: d.phone || '',\n      specializationCount: specs,\n      profileUrl: d.profileUrl || '',\n      icpScore,\n      minIcpScore\n    }\n  };\n});"
+      },
+      "id": "node-icp-0006",
+      "name": "Score ICP & Normalize Email Domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1160, 220]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://cloudflare-dns.com/dns-query?name={{ encodeURIComponent($json.emailDomain || 'example.invalid') }}&type=MX",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/dns-json" }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-mx-0007",
+      "name": "Check DNS MX via Cloudflare DoH",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1380, 220],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const scoredItems = $('Score ICP & Normalize Email Domain').all();\n\nreturn items.map((item, idx) => {\n  const lead = scoredItems[idx]?.json || {};\n  const answers = Array.isArray(item.json?.Answer) ? item.json.Answer : [];\n  const mxRecords = answers\n    .filter((a) => a.type === 15 && a.data)\n    .map((a) => String(a.data).toLowerCase());\n\n  const mxJoined = mxRecords.join(' ');\n  let mailProvider = 'None / Invalid MX';\n  if (mxRecords.length > 0) {\n    if (mxJoined.includes('google.com') || mxJoined.includes('googlemail.com')) mailProvider = 'Google Workspace';\n    else if (mxJoined.includes('outlook.com') || mxJoined.includes('protection.outlook')) mailProvider = 'Microsoft 365';\n    else if (mxJoined.includes('pphosted.com') || mxJoined.includes('proofpoint')) mailProvider = 'Proofpoint Gateway';\n    else if (mxJoined.includes('mimecast.com')) mailProvider = 'Mimecast Gateway';\n    else mailProvider = 'Custom / Other MX';\n  }\n\n  const mxValid = mxRecords.length > 0;\n  const outreachReady = Boolean(mxValid && lead.hasDirectCorporateEmail && lead.icpScore >= (lead.minIcpScore ?? 55));\n\n  return {\n    json: {\n      partnerName: lead.partnerName,\n      partnerTier: lead.partnerTier,\n      basedIn: lead.basedIn,\n      websiteDomain: lead.websiteDomain,\n      directEmail: lead.directEmail,\n      phone: lead.phone,\n      specializationCount: lead.specializationCount,\n      icpScore: lead.icpScore,\n      mxValid,\n      mailProvider,\n      outreachReady,\n      profileUrl: lead.profileUrl,\n      syncedAt: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "id": "node-parse-mx-0008",
+      "name": "Classify Mail Provider & Deliverability",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1600, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-ready",
+              "leftValue": "={{ $json.outreachReady }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-0009",
+      "name": "Is Lead Outreach-Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1820, 220]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Ready_For_Outreach" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["websiteDomain"]
+        },
+        "options": {}
+      },
+      "id": "node-sheets-ready-0010",
+      "name": "Upsert Ready Leads to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2080, 120]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Needs_Enrichment" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["websiteDomain"]
+        },
+        "options": {}
+      },
+      "id": "node-sheets-review-0011",
+      "name": "Log Incomplete Leads for Enrichment",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2080, 340]
+    }
+  ],
+  "connections": {
+    "Run Manually (Test)": {
+      "main": [[{ "node": "Configure Target ICP", "type": "main", "index": 0 }]]
+    },
+    "Weekly Monday 8AM Trigger": {
+      "main": [[{ "node": "Configure Target ICP", "type": "main", "index": 0 }]]
+    },
+    "Configure Target ICP": {
+      "main": [[{ "node": "Fetch Google Cloud Partners (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Fetch Google Cloud Partners (Apify)": {
+      "main": [[{ "node": "Deduplicate by Domain", "type": "main", "index": 0 }]]
+    },
+    "Deduplicate by Domain": {
+      "main": [[{ "node": "Score ICP & Normalize Email Domain", "type": "main", "index": 0 }]]
+    },
+    "Score ICP & Normalize Email Domain": {
+      "main": [[{ "node": "Check DNS MX via Cloudflare DoH", "type": "main", "index": 0 }]]
+    },
+    "Check DNS MX via Cloudflare DoH": {
+      "main": [[{ "node": "Classify Mail Provider & Deliverability", "type": "main", "index": 0 }]]
+    },
+    "Classify Mail Provider & Deliverability": {
+      "main": [[{ "node": "Is Lead Outreach-Ready?", "type": "main", "index": 0 }]]
+    },
+    "Is Lead Outreach-Ready?": {
+      "main": [
+        [{ "node": "Upsert Ready Leads to Google Sheets", "type": "main", "index": 0 }],
+        [{ "node": "Log Incomplete Leads for Enrichment", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}
