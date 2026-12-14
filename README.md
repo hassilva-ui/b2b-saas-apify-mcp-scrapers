@@ -6,6 +6,12 @@ A curated suite of **9 ultra-fast, HTTP-direct Apify Actors** (256 MB RAM, ~2–
 
 > **Free to Test:** Every Actor works inside Apify's **$5/month free tier** — extract **200 to 1,000+ verified records free** before spending a dollar.
 
+### Highlights: v2 MX-Verified n8n Pipeline, Live CSV Sample & AI Discovery
+
+- **7th n8n Workflow (v2 Production Pipeline):** [`n8n-workflows/google-cloud-partners-icp-mx-verified.json`](n8n-workflows/google-cloud-partners-icp-mx-verified.json) — Adds **ICP Fit Scoring (0–100)** + free **Cloudflare DoH (`1.1.1.1`) DNS MX verification** to detect Google Workspace vs Microsoft 365 + dual-tab Google Sheets routing.
+- **Live Verified CSV Sample:** [`samples/us-diamond-gcp-ai-partners-crm.csv`](samples/us-diamond-gcp-ai-partners-crm.csv) — 13 real US Diamond Google Cloud AI Partners with direct corporate emails, phones & specializations.
+- **AI Discovery File:** [`llms.txt`](llms.txt) for LLM/MCP discovery.
+
 ---
 
 ## Live Apify Store Actors (9 Actors · 26 Ready-to-Run Examples)
@@ -50,16 +56,17 @@ Then ask your agent directly:
 
 ---
 
-## 6 Free Importable n8n Workflows
+## 7 Free Importable n8n Workflows
 
 Import any JSON file from [`n8n-workflows/`](./n8n-workflows/) into your n8n instance and set `APIFY_TOKEN` in your environment variables:
 
-1. `n8n-workflows/google-cloud-diamond-partners-to-sheets.json` — Weekly US Diamond Google Cloud AI partners (direct emails) → Google Sheets
-2. `n8n-workflows/aws-genai-partners-to-sheets.json` — Weekly US Premier AWS Generative AI partners → Google Sheets
-3. `n8n-workflows/monday-crm-apps-to-sheets.json` — Weekly monday.com CRM apps (500+ installs + direct developer emails + SOC 2) → Google Sheets
-4. `n8n-workflows/hubspot-elite-agencies-to-sheets.json` — Weekly US Elite/Diamond HubSpot agency pipeline
-5. `n8n-workflows/quietlight-dealflow-alerts.json` — Daily Quiet Light available deals (`minIncome: $250k+`) monitor
-6. `n8n-workflows/nature-careers-weekly-biotech-digest.json` — Weekly US biomedicine new jobs digest (`postedWithinDays: 7`)
+1. `n8n-workflows/google-cloud-partners-icp-mx-verified.json` — **v2 Production Pipeline:** US Diamond Google Cloud AI partners with ICP Fit Scoring (0–100), free Cloudflare DoH (`1.1.1.1`) DNS MX verification (Google Workspace vs Microsoft 365), and dual-tab Google Sheets routing
+2. `n8n-workflows/google-cloud-diamond-partners-to-sheets.json` — Weekly US Diamond Google Cloud AI partners (direct emails) → Google Sheets
+3. `n8n-workflows/aws-genai-partners-to-sheets.json` — Weekly US Premier AWS Generative AI partners → Google Sheets
+4. `n8n-workflows/monday-crm-apps-to-sheets.json` — Weekly monday.com CRM apps (500+ installs + direct developer emails + SOC 2) → Google Sheets
+5. `n8n-workflows/hubspot-elite-agencies-to-sheets.json` — Weekly US Elite/Diamond HubSpot agency pipeline
+6. `n8n-workflows/quietlight-dealflow-alerts.json` — Daily Quiet Light available deals (`minIncome: $250k+`) monitor
+7. `n8n-workflows/nature-careers-weekly-biotech-digest.json` — Weekly US biomedicine new jobs digest (`postedWithinDays: 7`)
 
 ---
 
