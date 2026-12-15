@@ -6,9 +6,11 @@ A curated suite of **9 ultra-fast, HTTP-direct Apify Actors** (256 MB RAM, ~2–
 
 > **Free to Test:** Every Actor works inside Apify's **$5/month free tier** — extract **200 to 1,000+ verified records free** before spending a dollar.
 
-### Highlights: v2 MX-Verified n8n Pipeline, Live CSV Sample & AI Discovery
+### Highlights: Official n8n Template #25242, AI Deal-Flow & v2 Pipelines
 
-- **7th n8n Workflow (v2 Production Pipeline):** [`n8n-workflows/google-cloud-partners-icp-mx-verified.json`](n8n-workflows/google-cloud-partners-icp-mx-verified.json) — Adds **ICP Fit Scoring (0–100)** + free **Cloudflare DoH (`1.1.1.1`) DNS MX verification** to detect Google Workspace vs Microsoft 365 + dual-tab Google Sheets routing.
+- **Approved Official n8n Template `#25242`:** [Generate B2B partner outreach drafts with Google Cloud, AWS, OpenAI and Gmail](https://n8n.io/workflows/25242) ([`n8n-workflows/multicloud-partner-ai-outbound-engine.json`](n8n-workflows/multicloud-partner-ai-outbound-engine.json)) — 30-node Multi-Cloud B2B Partner AI Outbound Engine.
+- **9th n8n Workflow (Quiet Light M&A Deal-Flow & AI Due Diligence):** [`n8n-workflows/quietlight-ma-dealflow-ai-underwriting.json`](n8n-workflows/quietlight-ma-dealflow-ai-underwriting.json) — 29-node M&A engine with parallel Active + Sold Comps benchmarking, price-drop detection, OpenAI Structured Output memos, Gmail CIM drafts, Sheets & Slack alerts.
+- **v2 Production Pipeline:** [`n8n-workflows/google-cloud-partners-icp-mx-verified.json`](n8n-workflows/google-cloud-partners-icp-mx-verified.json) — Adds **ICP Fit Scoring (0–100)** + free **Cloudflare DoH (`1.1.1.1`) DNS MX verification** to detect Google Workspace vs Microsoft 365 + dual-tab Google Sheets routing.
 - **Live Verified CSV Sample:** [`samples/us-diamond-gcp-ai-partners-crm.csv`](samples/us-diamond-gcp-ai-partners-crm.csv) — 13 real US Diamond Google Cloud AI Partners with direct corporate emails, phones & specializations.
 - **AI Discovery File:** [`llms.txt`](llms.txt) for LLM/MCP discovery.
 
@@ -56,17 +58,19 @@ Then ask your agent directly:
 
 ---
 
-## 7 Free Importable n8n Workflows
+## 9 Free Importable n8n Workflows
 
 Import any JSON file from [`n8n-workflows/`](./n8n-workflows/) into your n8n instance and set `APIFY_TOKEN` in your environment variables:
 
-1. `n8n-workflows/google-cloud-partners-icp-mx-verified.json` — **v2 Production Pipeline:** US Diamond Google Cloud AI partners with ICP Fit Scoring (0–100), free Cloudflare DoH (`1.1.1.1`) DNS MX verification (Google Workspace vs Microsoft 365), and dual-tab Google Sheets routing
-2. `n8n-workflows/google-cloud-diamond-partners-to-sheets.json` — Weekly US Diamond Google Cloud AI partners (direct emails) → Google Sheets
-3. `n8n-workflows/aws-genai-partners-to-sheets.json` — Weekly US Premier AWS Generative AI partners → Google Sheets
-4. `n8n-workflows/monday-crm-apps-to-sheets.json` — Weekly monday.com CRM apps (500+ installs + direct developer emails + SOC 2) → Google Sheets
-5. `n8n-workflows/hubspot-elite-agencies-to-sheets.json` — Weekly US Elite/Diamond HubSpot agency pipeline
-6. `n8n-workflows/quietlight-dealflow-alerts.json` — Daily Quiet Light available deals (`minIncome: $250k+`) monitor
-7. `n8n-workflows/nature-careers-weekly-biotech-digest.json` — Weekly US biomedicine new jobs digest (`postedWithinDays: 7`)
+1. `n8n-workflows/multicloud-partner-ai-outbound-engine.json` — **Official n8n Template [`#25242`](https://n8n.io/workflows/25242):** 30-node Multi-Cloud B2B Partner AI Outbound Engine (Google Cloud, AWS, Cloudflare DoH MX, OpenAI, Gmail drafts, Google Sheets & Slack)
+2. `n8n-workflows/quietlight-ma-dealflow-ai-underwriting.json` — **Quiet Light M&A Deal-Flow & AI Due Diligence:** 29-node M&A underwriting pipeline with Active + Sold Comps benchmarking, price-drop detection, OpenAI Structured Output memos, Gmail CIM/NDA drafts, Sheets & Slack
+3. `n8n-workflows/google-cloud-partners-icp-mx-verified.json` — **v2 Production Pipeline:** US Diamond Google Cloud AI partners with ICP Fit Scoring (0–100), free Cloudflare DoH (`1.1.1.1`) DNS MX verification (Google Workspace vs Microsoft 365), and dual-tab Google Sheets routing
+4. `n8n-workflows/google-cloud-diamond-partners-to-sheets.json` — Weekly US Diamond Google Cloud AI partners (direct emails) → Google Sheets
+5. `n8n-workflows/aws-genai-partners-to-sheets.json` — Weekly US Premier AWS Generative AI partners → Google Sheets
+6. `n8n-workflows/monday-crm-apps-to-sheets.json` — Weekly monday.com CRM apps (500+ installs + direct developer emails + SOC 2) → Google Sheets
+7. `n8n-workflows/hubspot-elite-agencies-to-sheets.json` — Weekly US Elite/Diamond HubSpot agency pipeline
+8. `n8n-workflows/quietlight-dealflow-alerts.json` — Daily Quiet Light available deals (`minIncome: $250k+`) monitor
+9. `n8n-workflows/nature-careers-weekly-biotech-digest.json` — Weekly US biomedicine new jobs digest (`postedWithinDays: 7`)
 
 ---
 
