@@ -1,0 +1,607 @@
+{
+  "name": "Online Business M&A Deal-Flow & AI Due Diligence Engine (Quiet Light + Sold Comps + OpenAI + Gmail + Slack)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Online Business M&A Deal-Flow & AI Due Diligence Engine\n\n### End-to-End Architecture\n1. **Dual Acquisition Mandate Intake:** Run custom deal screens via the built-in **Investment Mandate Form** or automatically every morning at 8 AM.\n2. **Parallel Active + Sold Comps Sourcing (Apify):** Pulls live Active listings *and* Recently Sold comps from **Quiet Light** via pure HTTP (no headless browser), then computes **real sold-comp benchmark multiples** per business model (SaaS, Amazon FBA, Ecommerce, Content).\n3. **New Listing & Price-Drop Detection:** Compares live listings against your `Deal_Tracker` Google Sheet to isolate **only newly listed deals** or **price drops (>1%)** — skipping unchanged deals so you never waste OpenAI tokens or spam Slack.\n4. **AI M&A Underwriting Analyst:** Uses **OpenAI (`gpt-4o-mini`) + Structured Output Parser** to produce a standardized investment memo (`investmentScore`, `verdict`, `valuationSummary`, `strengths`, `keyRisks`, and 5 tailored due-diligence questions for the broker).\n5. **Human-in-the-Loop Action & Alerts:** High-conviction deals generate a **Gmail CIM/NDA inquiry draft** (never blind-sends), log to `Deal_Tracker`, and trigger an **instant Slack deal alert**; lower-fit deals log to `Deal_Watchlist` for future price-drop tracking.\n\n### Credentials Needed\n- **Apify HTTP Header Auth** (`Authorization: Bearer YOUR_APIFY_TOKEN`) — free $5/mo tier covers testing [Quiet Light Scraper — Online Businesses & Sold Comps](https://apify.com/hassilva/quietlight-listings-scraper)\n- **OpenAI API**, **Google Sheets OAuth2**, **Gmail OAuth2**, and **Slack OAuth2** (optional).",
+        "height": 540,
+        "width": 500,
+        "color": 4
+      },
+      "id": "sn-ma-00",
+      "name": "Sticky Note - M&A Architecture Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-640, -220]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 1: Investment Mandate Intake\nSubmit ad-hoc screening criteria via **Investment Mandate Form** (category, max asking price, min SDE, max multiple, buyer thesis) or run hands-free every morning via **Daily 8AM Deal-Flow Trigger**.",
+        "height": 520,
+        "width": 660,
+        "color": 5
+      },
+      "id": "sn-ma-01",
+      "name": "Sticky Note - Stage 1 Mandate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-100, -220]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 2: Parallel Live Deals & Sold Comps Benchmarks\nScrapes Active listings (with full descriptions & advisor info) AND Recently Sold comps in parallel via Apify, then benchmarks each active multiple against actual sold multiples in the same category.",
+        "height": 520,
+        "width": 760,
+        "color": 6
+      },
+      "id": "sn-ma-02",
+      "name": "Sticky Note - Stage 2 Comps",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [600, -220]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 3: Change Detection (New Listings & Price Drops)\nCompares incoming deals against `Deal_Tracker` in Google Sheets and passes forward ONLY **NEW_LISTING** or **PRICE_DROP** opportunities.",
+        "height": 520,
+        "width": 520,
+        "color": 3
+      },
+      "id": "sn-ma-03",
+      "name": "Sticky Note - Stage 3 Diff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1400, -220]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 4: Rate-Limited AI M&A Underwriting\nLoops 1 actionable deal at a time through **OpenAI (`gpt-4o-mini`) + Structured Output Parser** to score valuation, flag operational risks, and draft 5 specific broker due-diligence questions.",
+        "height": 580,
+        "width": 860,
+        "color": 7
+      },
+      "id": "sn-ma-04",
+      "name": "Sticky Note - Stage 4 AI Memo",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1960, -220]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 5: HITL Broker Drafts, Deal Tracker & Slack Alerts\n- **High-Conviction Deals:** Creates a **Gmail CIM/NDA inquiry draft**, upserts into `Deal_Tracker`, and sends an **instant Slack alert**.\n- **Watchlist / Pass:** Logs to `Deal_Watchlist` for future price-drop tracking.\n- **Completion:** Posts a consolidated daily M&A run summary to Slack.",
+        "height": 720,
+        "width": 1140,
+        "color": 4
+      },
+      "id": "sn-ma-05",
+      "name": "Sticky Note - Stage 5 Routing & Alerts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2860, -220]
+    },
+    {
+      "parameters": {
+        "formTitle": "Online Business M&A Deal-Flow Screen",
+        "formDescription": "Configure your acquisition criteria to scan Quiet Light active deals against sold comps and generate AI due-diligence memos.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Business Category",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "all" },
+                  { "option": "saas-software" },
+                  { "option": "amazon-fba" },
+                  { "option": "ecommerce" },
+                  { "option": "content-site" },
+                  { "option": "membership-coaching" },
+                  { "option": "sba" }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max Asking Price (USD)",
+              "fieldType": "number",
+              "placeholder": "2500000",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Min Annual SDE / Income (USD)",
+              "fieldType": "number",
+              "placeholder": "150000",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max Valuation Multiple (x SDE)",
+              "fieldType": "number",
+              "placeholder": "4.5",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Min AI Investment Score (0-100)",
+              "fieldType": "number",
+              "placeholder": "70",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max Active Deals to Scan",
+              "fieldType": "number",
+              "placeholder": "20",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Buyer Profile & Acquisition Thesis",
+              "fieldType": "textarea",
+              "placeholder": "Micro-PE / operator seeking B2B SaaS or high-margin e-commerce brands with SBA eligibility, recurring revenue, and clean financials.",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ma-01-form",
+      "name": "Investment Mandate Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [-40, -40],
+      "webhookId": "quietlight-ma-investment-mandate"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "ma-02-schedule",
+      "name": "Daily 8AM Deal-Flow Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-40, 160]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "md-1", "name": "Business Category", "value": "all", "type": "string" },
+            { "id": "md-2", "name": "Max Asking Price (USD)", "value": 2500000, "type": "number" },
+            { "id": "md-3", "name": "Min Annual SDE / Income (USD)", "value": 150000, "type": "number" },
+            { "id": "md-4", "name": "Max Valuation Multiple (x SDE)", "value": 4.5, "type": "number" },
+            { "id": "md-5", "name": "Min AI Investment Score (0-100)", "value": 70, "type": "number" },
+            { "id": "md-6", "name": "Max Active Deals to Scan", "value": 20, "type": "number" },
+            { "id": "md-7", "name": "Buyer Profile & Acquisition Thesis", "value": "Search fund / operator targeting profitable SaaS, content, or asset-light e-commerce businesses ($150K-$600K SDE) with SBA pre-qualification and low owner hours.", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ma-03-defaults",
+      "name": "Default Acquisition Mandate",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [180, 160]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "nc-1", "name": "category", "value": "={{ $json['Business Category'] || 'all' }}", "type": "string" },
+            { "id": "nc-2", "name": "maxAskingPrice", "value": "={{ Number($json['Max Asking Price (USD)'] || 2500000) }}", "type": "number" },
+            { "id": "nc-3", "name": "minIncome", "value": "={{ Number($json['Min Annual SDE / Income (USD)'] || 150000) }}", "type": "number" },
+            { "id": "nc-4", "name": "maxMultiple", "value": "={{ Number($json['Max Valuation Multiple (x SDE)'] || 4.5) }}", "type": "number" },
+            { "id": "nc-5", "name": "minInvestmentScore", "value": "={{ Number($json['Min AI Investment Score (0-100)'] || 70) }}", "type": "number" },
+            { "id": "nc-6", "name": "maxResults", "value": "={{ Number($json['Max Active Deals to Scan'] || 20) }}", "type": "number" },
+            { "id": "nc-7", "name": "buyerThesis", "value": "={{ $json['Buyer Profile & Acquisition Thesis'] || '' }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ma-04-normalize",
+      "name": "Normalize Investment Mandate",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [380, 60]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~quietlight-listings-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'active', category: $json.category, maxAskingPrice: $json.maxAskingPrice, minIncome: $json.minIncome, includeDetails: true, maxResults: $json.maxResults }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "ma-05-active",
+      "name": "Fetch Active Listings (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, -40],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~quietlight-listings-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'sold', category: 'all', includeDetails: false, maxResults: 50 }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "ma-06-sold",
+      "name": "Fetch Sold Comps Benchmark (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 160],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "ma-07-merge",
+      "name": "Combine Active & Sold Deals",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [920, 60]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Normalize Investment Mandate').first().json;\nconst soldByCategory = new Map();\nconst allSoldMultiples = [];\nconst activeDeals = [];\n\nfor (const item of items) {\n  const d = item.json || {};\n  if (d.error || !d.title) continue;\n  const effMult = Number(d.multiple || d.calculatedMultiple || 0);\n\n  if (d.status === 'Recently Sold') {\n    if (effMult > 0.5 && effMult < 15) {\n      allSoldMultiples.push(effMult);\n      const cat = String(d.category || 'Other');\n      if (!soldByCategory.has(cat)) soldByCategory.set(cat, []);\n      soldByCategory.get(cat).push(effMult);\n    }\n  } else {\n    activeDeals.push(d);\n  }\n}\n\nconst avg = (arr) => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : null;\nconst globalSoldAvg = avg(allSoldMultiples) || 3.6;\n\nconst filtered = [];\nfor (const d of activeDeals) {\n  const askingPrice = Number(d.askingPrice || 0);\n  const revenue = Number(d.revenue || 0);\n  const income = Number(d.income || 0);\n  const effectiveMultiple = Number(d.multiple || d.calculatedMultiple || (askingPrice > 0 && income > 0 ? Number((askingPrice / income).toFixed(2)) : 0));\n  const profitMarginPct = d.profitMarginPct ?? (revenue > 0 && income ? Number(((income / revenue) * 100).toFixed(1)) : null);\n\n  if (cfg.maxMultiple > 0 && effectiveMultiple > 0 && effectiveMultiple > cfg.maxMultiple) continue;\n  if (cfg.minIncome > 0 && income > 0 && income < cfg.minIncome) continue;\n  if (cfg.maxAskingPrice > 0 && askingPrice > 0 && askingPrice > cfg.maxAskingPrice) continue;\n\n  const catSoldArr = soldByCategory.get(String(d.category || 'Other')) || [];\n  const soldBenchmarkMultiple = avg(catSoldArr) || globalSoldAvg;\n  const discountVsCompsPct = effectiveMultiple > 0 && soldBenchmarkMultiple > 0\n    ? Number((((soldBenchmarkMultiple - effectiveMultiple) / soldBenchmarkMultiple) * 100).toFixed(1))\n    : 0;\n\n  const dealKey = String(d.listingId || d.url || d.title).trim().toLowerCase();\n\n  filtered.push({\n    json: {\n      dealKey,\n      listingId: d.listingId || dealKey,\n      title: d.title,\n      status: d.status || 'Available',\n      category: d.category || 'Other',\n      sbaPreQualified: Boolean(d.sbaPreQualified),\n      askingPrice,\n      askingPriceText: d.askingPriceText || (askingPrice ? `$${askingPrice.toLocaleString()}` : 'Accepting Offers'),\n      plusInventory: Boolean(d.plusInventory),\n      revenue,\n      income,\n      profitMarginPct,\n      effectiveMultiple,\n      soldBenchmarkMultiple,\n      discountVsCompsPct,\n      paybackMonths: effectiveMultiple > 0 ? Math.round(effectiveMultiple * 12) : null,\n      advisorName: d.advisorName || 'Quiet Light Advisor',\n      advisorProfileUrl: d.advisorProfileUrl || '',\n      description: String(d.description || '').slice(0, 2200),\n      datePublished: d.datePublished || '',\n      url: d.url || '',\n      soldCompsSampleSize: allSoldMultiples.length\n    }\n  });\n}\n\nreturn filtered;"
+      },
+      "id": "ma-08-benchmark",
+      "name": "Compute Comps Benchmarks & Filter Mandate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1140, 60]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Deal_Tracker" },
+        "options": {}
+      },
+      "id": "ma-09-read-tracker",
+      "name": "Read Existing Deal Tracker",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1460, 60],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const existingMap = new Map();\nfor (const item of items) {\n  const r = item.json || {};\n  const key = String(r.dealKey || r.listingId || '').trim().toLowerCase();\n  if (key) existingMap.set(key, Number(r.askingPrice || 0));\n}\n\nconst candidates = $('Compute Comps Benchmarks & Filter Mandate').all().map((i) => i.json);\nconst actionable = [];\n\nfor (const deal of candidates) {\n  const prevPrice = existingMap.get(deal.dealKey);\n  if (prevPrice === undefined) {\n    actionable.push({\n      json: {\n        ...deal,\n        eventType: 'NEW_LISTING',\n        previousAskingPrice: null,\n        priceDropPct: 0\n      }\n    });\n  } else if (prevPrice > 0 && deal.askingPrice > 0 && deal.askingPrice < prevPrice * 0.99) {\n    const dropPct = Number((((prevPrice - deal.askingPrice) / prevPrice) * 100).toFixed(1));\n    actionable.push({\n      json: {\n        ...deal,\n        eventType: 'PRICE_DROP',\n        previousAskingPrice: prevPrice,\n        priceDropPct: dropPct\n      }\n    });\n  }\n}\n\nreturn actionable;"
+      },
+      "id": "ma-10-diff",
+      "name": "Detect New Listings & Price Drops",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1700, 60]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "ma-11-loop",
+      "name": "Loop Over Actionable Deals",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [2020, 60]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior digital M&A investment analyst (SaaS, Amazon FBA, e-commerce, and digital media). Underwrite this Quiet Light listing against the buyer's acquisition thesis and return a structured JSON investment memo.\n\nEvent Signal: {{ $json.eventType }} {{ $json.priceDropPct > 0 ? '(Price dropped ' + $json.priceDropPct + '% from $' + $json.previousAskingPrice + ')' : '' }}\nTitle: {{ $json.title }}\nCategory: {{ $json.category }} | Status: {{ $json.status }} | SBA Pre-Qualified: {{ $json.sbaPreQualified }}\nAsking Price: {{ $json.askingPriceText }} (Plus Inventory: {{ $json.plusInventory }})\nAnnual Revenue: ${{ $json.revenue }} | Annual SDE/Income: ${{ $json.income }} | Net Margin: {{ $json.profitMarginPct }}%\nAsking Multiple: {{ $json.effectiveMultiple }}x vs Sold Comps Benchmark: {{ $json.soldBenchmarkMultiple }}x (Discount vs Comps: {{ $json.discountVsCompsPct }}%)\nAdvisor: {{ $json.advisorName }}\nListing URL: {{ $json.url }}\n\nListing Description:\n{{ $json.description }}\n\nBuyer Acquisition Thesis:\n{{ $('Normalize Investment Mandate').first().json.buyerThesis }}\n\nInstructions:\n1. Score investment attractiveness from 0 to 100 based on valuation vs comps, margin durability, platform/concentration risk, and fit with the buyer thesis.\n2. Verdict must be one of: \"Strong Buy Review\", \"Watchlist\", or \"Pass\".\n3. Provide 3 concise strengths, 3 concrete red flags/risks, and 5 sharp due-diligence questions tailored specifically to this deal.\n4. Draft a polite, credible broker CIM/NDA request email (under 140 words) referencing the exact listing title, advisor name, and top 2-3 diligence questions.\n5. Return ONLY valid JSON matching the schema.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "ma-12-ai",
+      "name": "AI M&A Analyst: Underwrite Deal",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [2280, 120]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "ma-12b-openai",
+      "name": "OpenAI Chat Model (gpt-4o-mini)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [2240, 320]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"investmentScore\": 82,\n  \"verdict\": \"Strong Buy Review\",\n  \"valuationSummary\": \"Priced at 3.4x SDE vs 3.9x sold comps benchmark with 42% net margins and SBA pre-qualification.\",\n  \"strengths\": [\n    \"High 42% net profit margin with recurring subscription base\",\n    \"SBA pre-qualified enabling 10% down financing\",\n    \"Priced 12.8% below recent Quiet Light sold comps\"\n  ],\n  \"keyRisks\": [\n    \"Verify customer concentration and top-5 client churn\",\n    \"Confirm owner hours and technical transferability\",\n    \"Validate trailing 6-month revenue trend vs TTM\"\n  ],\n  \"dueDiligenceQuestions\": [\n    \"What is the monthly net revenue retention over the last 12 months?\",\n    \"What percentage of traffic comes from organic search vs paid ads?\",\n    \"How many hours per week does the current owner work and in which roles?\",\n    \"Are there any single-supplier or platform policy dependencies?\",\n    \"What transition period and seller note terms is the founder open to?\"\n  ],\n  \"brokerEmailSubject\": \"CIM & NDA request: [Listing Title]\",\n  \"brokerEmailBody\": \"Hi [Advisor],\\n\\nI am an active buyer reviewing [Listing Title]...\"\n}"
+      },
+      "id": "ma-12c-parser",
+      "name": "Structured M&A Memo Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [2440, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const deal = $('Loop Over Actionable Deals').item.json;\nconst cfg = $('Normalize Investment Mandate').first().json;\nconst memo = $json.output || {};\nconst score = Number(memo.investmentScore || 0);\nconst verdict = String(memo.verdict || 'Watchlist');\nconst meetsBar = score >= (cfg.minInvestmentScore ?? 70) && verdict !== 'Pass';\n\nconst strengthsText = Array.isArray(memo.strengths) ? memo.strengths.join(' | ') : '';\nconst risksText = Array.isArray(memo.keyRisks) ? memo.keyRisks.join(' | ') : '';\nconst ddText = Array.isArray(memo.dueDiligenceQuestions) ? memo.dueDiligenceQuestions.map((q, i) => `${i + 1}. ${q}`).join('\\n') : '';\n\nconst slackAlert = [\n  `${deal.eventType === 'PRICE_DROP' ? ':chart_with_downwards_trend: *PRICE DROP ALERT*' : ':sparkles: *NEW HIGH-CONVICTION M&A DEAL*'} — Score *${score}/100* (${verdict})`,\n  `*${deal.title}* (${deal.category}${deal.sbaPreQualified ? ' · SBA Pre-Qualified' : ''})`,\n  `• *Asking:* ${deal.askingPriceText} | *SDE:* $${Number(deal.income || 0).toLocaleString()} | *Margin:* ${deal.profitMarginPct ?? 'N/A'}%`,\n  `• *Multiple:* ${deal.effectiveMultiple}x vs *Sold Comps:* ${deal.soldBenchmarkMultiple}x (${deal.discountVsCompsPct >= 0 ? deal.discountVsCompsPct + '% below comps' : Math.abs(deal.discountVsCompsPct) + '% above comps'})`,\n  `• *Valuation:* ${memo.valuationSummary || ''}`,\n  `• *Top Risks:* ${risksText}`,\n  `• *Advisor:* ${deal.advisorName} | <${deal.url}|View Listing> (Gmail CIM draft created)`\n].join('\\n');\n\nreturn [{\n  json: {\n    ...deal,\n    investmentScore: score,\n    verdict,\n    valuationSummary: memo.valuationSummary || '',\n    strengthsText,\n    risksText,\n    dueDiligenceQuestions: ddText,\n    brokerEmailSubject: memo.brokerEmailSubject || `CIM Inquiry: ${deal.title}`,\n    brokerEmailBody: `${memo.brokerEmailBody || ''}\\n\\n---\\nListing URL: ${deal.url}\\nAdvisor: ${deal.advisorName} (${deal.advisorProfileUrl})\\n\\nAI Due-Diligence Checklist:\\n${ddText}`,\n    meetsInvestmentBar: meetsBar,\n    slackAlert\n  }\n}];"
+      },
+      "id": "ma-13-flatten",
+      "name": "Merge Deal Metrics & AI Memo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2580, 120]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-high-conviction",
+              "leftValue": "={{ $json.meetsInvestmentBar }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ma-14-if",
+      "name": "Passes Investment Threshold?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2920, 120]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.brokerEmailSubject }}",
+        "emailType": "text",
+        "message": "={{ $json.brokerEmailBody }}",
+        "options": {}
+      },
+      "id": "ma-15-gmail",
+      "name": "Create Broker CIM/NDA Draft (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [3180, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Deal_Tracker" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dealKey": "={{ $('Merge Deal Metrics & AI Memo').item.json.dealKey }}",
+            "listingId": "={{ $('Merge Deal Metrics & AI Memo').item.json.listingId }}",
+            "eventType": "={{ $('Merge Deal Metrics & AI Memo').item.json.eventType }}",
+            "title": "={{ $('Merge Deal Metrics & AI Memo').item.json.title }}",
+            "category": "={{ $('Merge Deal Metrics & AI Memo').item.json.category }}",
+            "sbaPreQualified": "={{ $('Merge Deal Metrics & AI Memo').item.json.sbaPreQualified }}",
+            "askingPrice": "={{ $('Merge Deal Metrics & AI Memo').item.json.askingPrice }}",
+            "revenue": "={{ $('Merge Deal Metrics & AI Memo').item.json.revenue }}",
+            "income": "={{ $('Merge Deal Metrics & AI Memo').item.json.income }}",
+            "profitMarginPct": "={{ $('Merge Deal Metrics & AI Memo').item.json.profitMarginPct }}",
+            "effectiveMultiple": "={{ $('Merge Deal Metrics & AI Memo').item.json.effectiveMultiple }}",
+            "soldBenchmarkMultiple": "={{ $('Merge Deal Metrics & AI Memo').item.json.soldBenchmarkMultiple }}",
+            "discountVsCompsPct": "={{ $('Merge Deal Metrics & AI Memo').item.json.discountVsCompsPct }}",
+            "investmentScore": "={{ $('Merge Deal Metrics & AI Memo').item.json.investmentScore }}",
+            "verdict": "={{ $('Merge Deal Metrics & AI Memo').item.json.verdict }}",
+            "valuationSummary": "={{ $('Merge Deal Metrics & AI Memo').item.json.valuationSummary }}",
+            "risksText": "={{ $('Merge Deal Metrics & AI Memo').item.json.risksText }}",
+            "advisorName": "={{ $('Merge Deal Metrics & AI Memo').item.json.advisorName }}",
+            "gmailDraftId": "={{ $json.id || '' }}",
+            "url": "={{ $('Merge Deal Metrics & AI Memo').item.json.url }}",
+            "syncedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": ["dealKey"]
+        },
+        "options": {}
+      },
+      "id": "ma-16-sheets-tracker",
+      "name": "Upsert High-Priority Deal to Tracker",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [3420, 0]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#ma-dealflow-alerts" },
+        "text": "={{ $('Merge Deal Metrics & AI Memo').item.json.slackAlert }}",
+        "otherOptions": {}
+      },
+      "id": "ma-17-slack-deal",
+      "name": "Send Instant Deal Alert (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [3660, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Deal_Watchlist" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dealKey": "={{ $json.dealKey }}",
+            "listingId": "={{ $json.listingId }}",
+            "eventType": "={{ $json.eventType }}",
+            "title": "={{ $json.title }}",
+            "category": "={{ $json.category }}",
+            "askingPrice": "={{ $json.askingPrice }}",
+            "income": "={{ $json.income }}",
+            "effectiveMultiple": "={{ $json.effectiveMultiple }}",
+            "soldBenchmarkMultiple": "={{ $json.soldBenchmarkMultiple }}",
+            "investmentScore": "={{ $json.investmentScore }}",
+            "verdict": "={{ $json.verdict }}",
+            "valuationSummary": "={{ $json.valuationSummary }}",
+            "url": "={{ $json.url }}",
+            "syncedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": ["dealKey"]
+        },
+        "options": {}
+      },
+      "id": "ma-18-sheets-watchlist",
+      "name": "Log Deal to Watchlist Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [3420, 320]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "ma-19-wait",
+      "name": "Rate Limit Wait (1s)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [3900, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "const safeAll = (name) => { try { return $(name).all(); } catch { return []; } };\nconst matchedMandate = safeAll('Compute Comps Benchmarks & Filter Mandate').length;\nconst actionable = safeAll('Detect New Listings & Price Drops').map((i) => i.json);\nconst highConviction = safeAll('Upsert High-Priority Deal to Tracker').length;\nconst watchlist = safeAll('Log Deal to Watchlist Sheet').length;\nconst priceDrops = actionable.filter((d) => d.eventType === 'PRICE_DROP').length;\nconst newListings = actionable.filter((d) => d.eventType === 'NEW_LISTING').length;\n\nconst digest = [\n  '*Daily Quiet Light M&A Deal-Flow Digest*',\n  `• Active listings matching investment mandate: *${matchedMandate}*`,\n  `• Actionable signals analyzed: *${actionable.length}* (${newListings} New Listings, ${priceDrops} Price Drops)`,\n  `• High-conviction deals (CIM Gmail draft + Slack alert): *${highConviction}*`,\n  `• Logged to Watchlist for price-drop tracking: *${watchlist}*`\n].join('\\n');\n\nreturn [{ json: { matchedMandate, actionableCount: actionable.length, newListings, priceDrops, highConviction, watchlist, digest } }];"
+      },
+      "id": "ma-20-summary",
+      "name": "Build Daily M&A Run Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2920, -140]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#ma-dealflow-alerts" },
+        "text": "={{ $json.digest }}",
+        "otherOptions": {}
+      },
+      "id": "ma-21-slack-digest",
+      "name": "Post Daily M&A Digest (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [3180, -140],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Investment Mandate Form": {
+      "main": [[{ "node": "Normalize Investment Mandate", "type": "main", "index": 0 }]]
+    },
+    "Daily 8AM Deal-Flow Trigger": {
+      "main": [[{ "node": "Default Acquisition Mandate", "type": "main", "index": 0 }]]
+    },
+    "Default Acquisition Mandate": {
+      "main": [[{ "node": "Normalize Investment Mandate", "type": "main", "index": 0 }]]
+    },
+    "Normalize Investment Mandate": {
+      "main": [[
+        { "node": "Fetch Active Listings (Apify)", "type": "main", "index": 0 },
+        { "node": "Fetch Sold Comps Benchmark (Apify)", "type": "main", "index": 0 }
+      ]]
+    },
+    "Fetch Active Listings (Apify)": {
+      "main": [[{ "node": "Combine Active & Sold Deals", "type": "main", "index": 0 }]]
+    },
+    "Fetch Sold Comps Benchmark (Apify)": {
+      "main": [[{ "node": "Combine Active & Sold Deals", "type": "main", "index": 1 }]]
+    },
+    "Combine Active & Sold Deals": {
+      "main": [[{ "node": "Compute Comps Benchmarks & Filter Mandate", "type": "main", "index": 0 }]]
+    },
+    "Compute Comps Benchmarks & Filter Mandate": {
+      "main": [[{ "node": "Read Existing Deal Tracker", "type": "main", "index": 0 }]]
+    },
+    "Read Existing Deal Tracker": {
+      "main": [[{ "node": "Detect New Listings & Price Drops", "type": "main", "index": 0 }]]
+    },
+    "Detect New Listings & Price Drops": {
+      "main": [[{ "node": "Loop Over Actionable Deals", "type": "main", "index": 0 }]]
+    },
+    "Loop Over Actionable Deals": {
+      "main": [
+        [{ "node": "Build Daily M&A Run Summary", "type": "main", "index": 0 }],
+        [{ "node": "AI M&A Analyst: Underwrite Deal", "type": "main", "index": 0 }]
+      ]
+    },
+    "OpenAI Chat Model (gpt-4o-mini)": {
+      "ai_languageModel": [[{ "node": "AI M&A Analyst: Underwrite Deal", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Structured M&A Memo Parser": {
+      "ai_outputParser": [[{ "node": "AI M&A Analyst: Underwrite Deal", "type": "ai_outputParser", "index": 0 }]]
+    },
+    "AI M&A Analyst: Underwrite Deal": {
+      "main": [[{ "node": "Merge Deal Metrics & AI Memo", "type": "main", "index": 0 }]]
+    },
+    "Merge Deal Metrics & AI Memo": {
+      "main": [[{ "node": "Passes Investment Threshold?", "type": "main", "index": 0 }]]
+    },
+    "Passes Investment Threshold?": {
+      "main": [
+        [{ "node": "Create Broker CIM/NDA Draft (Gmail)", "type": "main", "index": 0 }],
+        [{ "node": "Log Deal to Watchlist Sheet", "type": "main", "index": 0 }]
+      ]
+    },
+    "Create Broker CIM/NDA Draft (Gmail)": {
+      "main": [[{ "node": "Upsert High-Priority Deal to Tracker", "type": "main", "index": 0 }]]
+    },
+    "Upsert High-Priority Deal to Tracker": {
+      "main": [[{ "node": "Send Instant Deal Alert (Slack)", "type": "main", "index": 0 }]]
+    },
+    "Send Instant Deal Alert (Slack)": {
+      "main": [[{ "node": "Rate Limit Wait (1s)", "type": "main", "index": 0 }]]
+    },
+    "Log Deal to Watchlist Sheet": {
+      "main": [[{ "node": "Rate Limit Wait (1s)", "type": "main", "index": 0 }]]
+    },
+    "Rate Limit Wait (1s)": {
+      "main": [[{ "node": "Loop Over Actionable Deals", "type": "main", "index": 0 }]]
+    },
+    "Build Daily M&A Run Summary": {
+      "main": [[{ "node": "Post Daily M&A Digest (Slack)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}
