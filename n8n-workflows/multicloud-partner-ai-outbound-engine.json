@@ -1,0 +1,1025 @@
+{
+  "name": "Multi-Cloud B2B Partner AI Outbound Engine (Google Cloud + AWS + Cloudflare MX + OpenAI + Gmail Drafts)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Multi-Cloud B2B Partner AI Outbound Engine\n\n### End-to-End Architecture\n1. **Dual Intake:** Trigger on-demand via the built-in **n8n Campaign Form** or automatically every Monday at 8 AM.\n2. **Parallel Multi-Cloud Sourcing:** Pulls verified partners from **Google Cloud Partner Finder** (direct emails & phones) and **AWS Partner Network** (GenAI/Security/MSP competencies) via pure-HTTP Apify endpoints, then cross-references domains to flag high-value **Multi-Cloud Agencies**.\n3. **CRM Anti-Duplicate Check:** Looks up already-contacted domains in Google Sheets so you never double-email prospects or waste LLM tokens.\n4. **Deliverability & Live Context:** Runs a **free Cloudflare DNS-over-HTTPS MX lookup** (`1.1.1.1`, zero API key) to detect Google Workspace vs. Microsoft 365 / Proofpoint / Mimecast, and fetches each partner's homepage `<title>` & positioning copy.\n5. **AI SDR & Human-in-the-Loop Safety:** Uses **OpenAI (`gpt-4o-mini`) + Structured Output Parser** to score ICP fit and write a tailored cold email, then saves a **Gmail Draft** (never blind-sends!), logs to `Outreach_CRM` or `Needs_Enrichment`, and posts a final **Slack run summary**.\n\n### Credentials Needed\n- **Apify HTTP Header Auth** (`Authorization: Bearer YOUR_APIFY_TOKEN`) — free $5/mo tier covers testing both Actors:\n  - [Google Cloud Partner Finder](https://apify.com/hassilva/google-cloud-partners-scraper)\n  - [AWS Partner Network Scraper](https://apify.com/hassilva/aws-partners-scraper)\n- **OpenAI API**, **Google Sheets OAuth2**, **Gmail OAuth2**, and **Slack OAuth2** (optional).",
+        "height": 540,
+        "width": 480,
+        "color": 4
+      },
+      "id": "sn-00-overview",
+      "name": "Sticky Note - Architecture Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 1: Campaign Intake (Form or Weekly Schedule)\nUse the **Campaign Intake Form** for ad-hoc ICP runs, or activate the **Weekly Monday 8AM Trigger** with your defaults in **Default Weekly ICP Config**.",
+        "height": 520,
+        "width": 660,
+        "color": 5
+      },
+      "id": "sn-01-intake",
+      "name": "Sticky Note - Stage 1 Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -100,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 2: Multi-Cloud Sourcing & Deduplication\nQueries Google Cloud and AWS Partner directories in parallel (retry-enabled), merges results by root domain, flags **Multi-Cloud Partners** (+20 ICP bonus), and filters out freemail domains.",
+        "height": 520,
+        "width": 760,
+        "color": 6
+      },
+      "id": "sn-02-sourcing",
+      "name": "Sticky Note - Stage 2 Sourcing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 3: CRM Anti-Duplicate Guardrail\nReads existing domains from `Outreach_CRM` so repeats are skipped *before* DNS lookups, website fetches, or OpenAI calls.",
+        "height": 520,
+        "width": 520,
+        "color": 3
+      },
+      "id": "sn-03-crm-check",
+      "name": "Sticky Note - Stage 3 CRM Check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 4: Rate-Limited Enrichment (Cloudflare MX + Homepage)\nLoops 1 partner at a time to verify **DNS MX** via free Cloudflare DoH (`1.1.1.1`) and scrape live homepage positioning copy without tripping rate limits.",
+        "height": 520,
+        "width": 980,
+        "color": 7
+      },
+      "id": "sn-04-enrichment",
+      "name": "Sticky Note - Stage 4 Enrichment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1960,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 5: AI SDR, HITL Gmail Drafts, CRM Logging & Slack Summary\n- **Qualified Leads:** OpenAI + Structured Output Parser drafts a tailored email → saved as a **Gmail Draft** (human-in-the-loop) → upserted to `Outreach_CRM`.\n- **Disqualified Leads:** Logged to `Needs_Enrichment` with the exact reason (`Missing Email`, `Invalid MX`, or `Below ICP`).\n- **Completion:** Aggregates run metrics and posts a digest to Slack.",
+        "height": 760,
+        "width": 1140,
+        "color": 4
+      },
+      "id": "sn-05-ai-outreach",
+      "name": "Sticky Note - Stage 5 AI & Outreach",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2980,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Multi-Cloud Partner Outbound Campaign",
+        "formDescription": "Configure your target Google Cloud & AWS Partner ICP to generate verified, AI-personalized Gmail outreach drafts.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Country Code (GCP)",
+              "fieldType": "text",
+              "placeholder": "US",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Country Name (AWS)",
+              "fieldType": "text",
+              "placeholder": "United States",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Partner Tier",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Diamond"
+                  },
+                  {
+                    "option": "Premier"
+                  },
+                  {
+                    "option": "Partner"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Specialty / Focus",
+              "fieldType": "text",
+              "placeholder": "Artificial Intelligence",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max Leads Per Source",
+              "fieldType": "number",
+              "placeholder": "10",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Minimum Base ICP Score (0-100)",
+              "fieldType": "number",
+              "placeholder": "55",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your Offer / Value Proposition",
+              "fieldType": "textarea",
+              "placeholder": "We help cloud consulting partners automate client FinOps reporting and cut cloud spend by 25%.",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-01-form",
+      "name": "Campaign Intake Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -40,
+        -40
+      ],
+      "webhookId": "multicloud-partner-icp-intake"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "node-02-schedule",
+      "name": "Weekly Monday 8AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -40,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "def-1",
+              "name": "Country Code (GCP)",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "def-2",
+              "name": "Country Name (AWS)",
+              "value": "United States",
+              "type": "string"
+            },
+            {
+              "id": "def-3",
+              "name": "Partner Tier",
+              "value": "Diamond",
+              "type": "string"
+            },
+            {
+              "id": "def-4",
+              "name": "Specialty / Focus",
+              "value": "Artificial Intelligence",
+              "type": "string"
+            },
+            {
+              "id": "def-5",
+              "name": "Max Leads Per Source",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "def-6",
+              "name": "Minimum Base ICP Score (0-100)",
+              "value": 55,
+              "type": "number"
+            },
+            {
+              "id": "def-7",
+              "name": "Your Offer / Value Proposition",
+              "value": "We help cloud consulting partners launch co-branded AI automation pipelines for enterprise clients in under 2 weeks.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-03-defaults",
+      "name": "Default Weekly ICP Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        180,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-1",
+              "name": "gcpCountry",
+              "value": "={{ $json['Country Code (GCP)'] || 'US' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "awsCountry",
+              "value": "={{ $json['Country Name (AWS)'] || 'United States' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3",
+              "name": "partnerTier",
+              "value": "={{ $json['Partner Tier'] || 'Diamond' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-4",
+              "name": "specialty",
+              "value": "={{ $json['Specialty / Focus'] || 'Artificial Intelligence' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-5",
+              "name": "maxResults",
+              "value": "={{ Number($json['Max Leads Per Source'] || 10) }}",
+              "type": "number"
+            },
+            {
+              "id": "cfg-6",
+              "name": "minIcpScore",
+              "value": "={{ Number($json['Minimum Base ICP Score (0-100)'] || 55) }}",
+              "type": "number"
+            },
+            {
+              "id": "cfg-7",
+              "name": "valueProp",
+              "value": "={{ $json['Your Offer / Value Proposition'] || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-04-normalize-cfg",
+      "name": "Normalize Campaign Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        380,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~google-cloud-partners-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ country: $json.gcpCountry, partnerTier: $json.partnerTier, product: $json.specialty, hasEmailOnly: false, maxResults: $json.maxResults }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "node-05-gcp",
+      "name": "Fetch Google Cloud Partners (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -40
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/hassilva~aws-partners-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ country: $json.awsCountry, searchQuery: $json.specialty, maxResults: $json.maxResults }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "node-06-aws",
+      "name": "Fetch AWS Partners (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "node-07-merge",
+      "name": "Combine Multi-Cloud Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        920,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const freemailDomains = new Set(['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'proton.me', 'protonmail.com', 'aol.com']);\nconst byDomain = new Map();\n\nfunction cleanDomain(rawUrl, rawEmail) {\n  const candidate = (rawUrl || '').trim().toLowerCase();\n  if (candidate) {\n    try {\n      const u = new URL(candidate.startsWith('http') ? candidate : `https://${candidate}`);\n      return u.hostname.replace(/^www\\./, '');\n    } catch {}\n  }\n  const email = (rawEmail || '').trim().toLowerCase();\n  if (email.includes('@')) return email.split('@')[1];\n  return '';\n}\n\nfor (const item of items) {\n  const d = item.json || {};\n  if (d.error || (!d.name && !d.companyName)) continue;\n\n  const isGcp = Boolean(d.partnerId || String(d.profileUrl || '').includes('cloud.google.com'));\n  const source = isGcp ? 'Google Cloud' : 'AWS';\n  const email = (d.email || '').trim().toLowerCase();\n  const domain = cleanDomain(d.websiteDomain || d.websiteUrl || d.website, email);\n  if (!domain) continue;\n\n  const existing = byDomain.get(domain);\n  const specs = Array.isArray(d.specializations)\n    ? d.specializations\n    : Array.isArray(d.competencies)\n      ? d.competencies.map((c) => (typeof c === 'string' ? c : c.name)).filter(Boolean)\n      : [];\n\n  if (!existing) {\n    byDomain.set(domain, {\n      partnerName: d.name || d.companyName || domain,\n      websiteDomain: domain,\n      websiteUrl: d.websiteUrl || d.website || `https://${domain}`,\n      directEmail: email,\n      phone: d.phone || '',\n      basedIn: d.basedIn || d.headquarters || d.country || '',\n      gcpTier: isGcp ? (d.partnerTier || 'Partner') : '',\n      awsTier: !isGcp ? (d.partnerTier || d.tier || 'Partner') : '',\n      sources: [source],\n      isMultiCloud: false,\n      specializations: specs.slice(0, 10),\n      specializationCount: Number(d.specializationCount || specs.length || 0),\n      profileUrl: d.profileUrl || d.url || '',\n      isFreemail: email.includes('@') ? freemailDomains.has(email.split('@')[1]) : false\n    });\n  } else {\n    if (!existing.sources.includes(source)) {\n      existing.sources.push(source);\n      existing.isMultiCloud = true;\n    }\n    if (!existing.directEmail && email) {\n      existing.directEmail = email;\n      existing.isFreemail = freemailDomains.has(email.split('@')[1]);\n    }\n    if (!existing.phone && d.phone) existing.phone = d.phone;\n    if (isGcp && d.partnerTier) existing.gcpTier = d.partnerTier;\n    if (!isGcp && (d.partnerTier || d.tier)) existing.awsTier = d.partnerTier || d.tier;\n    existing.specializations = [...new Set([...existing.specializations, ...specs])].slice(0, 12);\n    existing.specializationCount = Math.max(existing.specializationCount, existing.specializations.length);\n  }\n}\n\nreturn [...byDomain.values()].map((lead) => ({\n  json: {\n    ...lead,\n    ecosystems: lead.sources.join(' + '),\n    hasDirectCorporateEmail: Boolean(lead.directEmail && lead.directEmail.includes('@') && !lead.isFreemail)\n  }\n}));"
+      },
+      "id": "node-08-dedupe",
+      "name": "Deduplicate & Flag Multi-Cloud Agencies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Outreach_CRM"
+        },
+        "options": {}
+      },
+      "id": "node-09-read-crm",
+      "name": "Read Existing CRM Domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1460,
+        60
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const existingDomains = new Set(\n  items\n    .map((i) => String(i.json?.websiteDomain || '').trim().toLowerCase())\n    .filter(Boolean)\n);\n\nconst candidates = $('Deduplicate & Flag Multi-Cloud Agencies').all().map((i) => i.json);\nconst freshLeads = candidates.filter((lead) => !existingDomains.has(lead.websiteDomain));\nconst skippedCount = candidates.length - freshLeads.length;\n\nreturn freshLeads.map((lead) => ({\n  json: {\n    ...lead,\n    crmSkippedDuplicates: skippedCount,\n    totalScrapedUnique: candidates.length\n  }\n}));"
+      },
+      "id": "node-10-filter-crm",
+      "name": "Exclude Already-Contacted Partners",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "node-11-loop",
+      "name": "Loop Over New Partners",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2020,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://cloudflare-dns.com/dns-query?name={{ encodeURIComponent($json.websiteDomain || 'example.invalid') }}&type=MX",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/dns-json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-12-mx",
+      "name": "Verify DNS MX (Cloudflare DoH)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2260,
+        140
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Loop Over New Partners').item.json.websiteUrl }}",
+        "options": {
+          "timeout": 8000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "node-13-site",
+      "name": "Fetch Partner Homepage Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2480,
+        140
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Loop Over New Partners').item.json;\nconst cfg = $('Normalize Campaign Config').first().json;\nconst mxResp = $('Verify DNS MX (Cloudflare DoH)').item.json || {};\nconst htmlRaw = String($json.data || $json.body || '');\n\nconst answers = Array.isArray(mxResp.Answer) ? mxResp.Answer : [];\nconst mxRecords = answers\n  .filter((a) => a.type === 15 && a.data)\n  .map((a) => String(a.data).toLowerCase());\n\nconst mxJoined = mxRecords.join(' ');\nlet mailProvider = 'None / Invalid MX';\nif (mxRecords.length > 0) {\n  if (mxJoined.includes('google.com') || mxJoined.includes('googlemail.com')) mailProvider = 'Google Workspace';\n  else if (mxJoined.includes('outlook.com') || mxJoined.includes('protection.outlook')) mailProvider = 'Microsoft 365';\n  else if (mxJoined.includes('pphosted.com') || mxJoined.includes('proofpoint')) mailProvider = 'Proofpoint Gateway';\n  else if (mxJoined.includes('mimecast.com')) mailProvider = 'Mimecast Gateway';\n  else mailProvider = 'Custom MX';\n}\nconst mxValid = mxRecords.length > 0;\n\nconst titleMatch = htmlRaw.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);\nconst metaMatch = htmlRaw.match(/<meta[^>]+name=[\"']description[\"'][^>]+content=[\"']([^\"']+)[\"']/i);\nconst bodyText = htmlRaw\n  .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n  .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim()\n  .slice(0, 500);\n\nconst siteTitle = titleMatch ? titleMatch[1].replace(/\\s+/g, ' ').trim().slice(0, 120) : '';\nconst siteDescription = metaMatch ? metaMatch[1].replace(/\\s+/g, ' ').trim().slice(0, 220) : '';\n\nlet baseIcpScore = 0;\nconst tierStr = `${lead.gcpTier} ${lead.awsTier}`.toLowerCase();\nif (tierStr.includes('diamond') || tierStr.includes('premier')) baseIcpScore += 35;\nelse baseIcpScore += 15;\nif (lead.isMultiCloud) baseIcpScore += 20;\nbaseIcpScore += Math.min((lead.specializationCount || 0) * 4, 20);\nif (lead.hasDirectCorporateEmail) baseIcpScore += 15;\nif (lead.phone) baseIcpScore += 10;\nbaseIcpScore = Math.min(baseIcpScore, 100);\n\nconst reasons = [];\nif (!lead.hasDirectCorporateEmail) reasons.push('Missing Direct Corporate Email');\nif (!mxValid) reasons.push('Invalid or Missing DNS MX');\nif (baseIcpScore < (cfg.minIcpScore ?? 55)) reasons.push(`Base ICP ${baseIcpScore} < ${cfg.minIcpScore ?? 55}`);\n\nconst outreachReady = reasons.length === 0;\n\nreturn [{\n  json: {\n    ...lead,\n    mxValid,\n    mailProvider,\n    siteTitle,\n    siteDescription,\n    siteSnippet: bodyText,\n    baseIcpScore,\n    outreachReady,\n    disqualificationReason: reasons.join('; '),\n    targetOffer: cfg.valueProp,\n    targetSpecialty: cfg.specialty\n  }\n}];"
+      },
+      "id": "node-14-parse-signals",
+      "name": "Parse MX, Site Context & Score ICP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-outreach-ready",
+              "leftValue": "={{ $json.outreachReady }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-15-if",
+      "name": "Qualifies for AI Outreach?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior B2B partnerships SDR. Analyze this verified cloud partner agency and draft a concise, non-spammy, deeply personalized cold email (max 110 words).\n\nPartner Name: {{ $json.partnerName }}\nEcosystems: {{ $json.ecosystems }} (Multi-Cloud: {{ $json.isMultiCloud }})\nGCP Tier: {{ $json.gcpTier || 'N/A' }} | AWS Tier: {{ $json.awsTier || 'N/A' }}\nLocation: {{ $json.basedIn }}\nVerified Specializations: {{ ($json.specializations || []).join(', ') }}\nHomepage Title: {{ $json.siteTitle }}\nHomepage Meta: {{ $json.siteDescription }}\nHomepage Copy Excerpt: {{ $json.siteSnippet }}\n\nOur Offer / Value Proposition: {{ $json.targetOffer }}\n\nRules:\n1. Reference at least one specific verified specialization or positioning signal from their site/ecosystem.\n2. Keep the subject line under 7 words, lowercase/natural, zero clickbait.\n3. End with a low-friction yes/no question (no calendar links).\n4. Return ONLY valid JSON matching the required schema.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "node-16-ai-sdr",
+      "name": "AI SDR: Qualify & Draft Email",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        3280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "node-16b-openai",
+      "name": "OpenAI Chat Model (gpt-4o-mini)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3240,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"aiFitScore\": 85,\n  \"fitReasoning\": \"Diamond Google Cloud + AWS partner with proven AI & Data competencies aligned with our FinOps/AI offer.\",\n  \"outreachAngle\": \"Reference their Gemini/AI specialization and multi-cloud delivery practice.\",\n  \"emailSubject\": \"quick idea for your google cloud ai practice\",\n  \"emailBody\": \"Hi team,\\n\\nNoticed your Google Cloud Diamond status and AI specialization...\"\n}"
+      },
+      "id": "node-16c-parser",
+      "name": "Structured Email Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        3440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.output.emailSubject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.emailBody }}",
+        "options": {
+          "sendTo": "={{ $('Parse MX, Site Context & Score ICP').item.json.directEmail }}"
+        }
+      },
+      "id": "node-17-gmail-draft",
+      "name": "Create Gmail Draft (Human-in-the-Loop)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3560,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Outreach_CRM"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "websiteDomain": "={{ $('Parse MX, Site Context & Score ICP').item.json.websiteDomain }}",
+            "partnerName": "={{ $('Parse MX, Site Context & Score ICP').item.json.partnerName }}",
+            "ecosystems": "={{ $('Parse MX, Site Context & Score ICP').item.json.ecosystems }}",
+            "isMultiCloud": "={{ $('Parse MX, Site Context & Score ICP').item.json.isMultiCloud }}",
+            "directEmail": "={{ $('Parse MX, Site Context & Score ICP').item.json.directEmail }}",
+            "phone": "={{ $('Parse MX, Site Context & Score ICP').item.json.phone }}",
+            "mailProvider": "={{ $('Parse MX, Site Context & Score ICP').item.json.mailProvider }}",
+            "baseIcpScore": "={{ $('Parse MX, Site Context & Score ICP').item.json.baseIcpScore }}",
+            "aiFitScore": "={{ $('AI SDR: Qualify & Draft Email').item.json.output.aiFitScore }}",
+            "fitReasoning": "={{ $('AI SDR: Qualify & Draft Email').item.json.output.fitReasoning }}",
+            "emailSubject": "={{ $('AI SDR: Qualify & Draft Email').item.json.output.emailSubject }}",
+            "gmailDraftId": "={{ $json.id || '' }}",
+            "status": "Draft Created",
+            "syncedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "websiteDomain"
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-18-sheets-crm",
+      "name": "Upsert Qualified Lead to CRM Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Needs_Enrichment"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "websiteDomain": "={{ $json.websiteDomain }}",
+            "partnerName": "={{ $json.partnerName }}",
+            "ecosystems": "={{ $json.ecosystems }}",
+            "directEmail": "={{ $json.directEmail }}",
+            "mailProvider": "={{ $json.mailProvider }}",
+            "baseIcpScore": "={{ $json.baseIcpScore }}",
+            "disqualificationReason": "={{ $json.disqualificationReason }}",
+            "profileUrl": "={{ $json.profileUrl }}",
+            "syncedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "websiteDomain"
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-19-sheets-review",
+      "name": "Log Disqualified Lead for Review",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3560,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "node-20-wait",
+      "name": "Rate Limit Wait (1s)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4020,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const safeAll = (name) => { try { return $(name).all(); } catch { return []; } };\nconst allCandidates = safeAll('Deduplicate & Flag Multi-Cloud Agencies').map((i) => i.json);\nconst newLeads = safeAll('Exclude Already-Contacted Partners').map((i) => i.json);\nconst drafted = safeAll('Upsert Qualified Lead to CRM Sheet').length;\nconst needsReview = safeAll('Log Disqualified Lead for Review').length;\nconst multiCloud = allCandidates.filter((l) => l.isMultiCloud).length;\nconst skipped = Math.max(0, allCandidates.length - newLeads.length);\n\nconst summary = [\n  '*Multi-Cloud Partner AI Outbound Run Completed*',\n  `• Unique partners scraped (GCP + AWS): *${allCandidates.length}* (${multiCloud} Multi-Cloud matches)`,\n  `• Already in CRM (skipped): *${skipped}*`,\n  `• Qualified & Gmail Drafts created: *${drafted}*`,\n  `• Logged to Needs_Enrichment: *${needsReview}*`,\n  `• Review drafts in Gmail & CRM before sending.`\n].join('\\n');\n\nreturn [{ json: { totalScraped: allCandidates.length, multiCloudMatches: multiCloud, skippedDuplicates: skipped, draftsCreated: drafted, needsEnrichment: needsReview, summary } }];"
+      },
+      "id": "node-21-summary",
+      "name": "Build Run Summary Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#b2b-lead-alerts"
+        },
+        "text": "={{ $json.summary }}",
+        "otherOptions": {}
+      },
+      "id": "node-22-slack",
+      "name": "Notify Team on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3280,
+        -140
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Campaign Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Campaign Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Monday 8AM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Default Weekly ICP Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Weekly ICP Config": {
+      "main": [
+        [
+          {
+            "node": "Normalize Campaign Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Campaign Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Google Cloud Partners (Apify)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch AWS Partners (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Google Cloud Partners (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Combine Multi-Cloud Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch AWS Partners (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Combine Multi-Cloud Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Multi-Cloud Sources": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Flag Multi-Cloud Agencies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Flag Multi-Cloud Agencies": {
+      "main": [
+        [
+          {
+            "node": "Read Existing CRM Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Existing CRM Domains": {
+      "main": [
+        [
+          {
+            "node": "Exclude Already-Contacted Partners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exclude Already-Contacted Partners": {
+      "main": [
+        [
+          {
+            "node": "Loop Over New Partners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over New Partners": {
+      "main": [
+        [
+          {
+            "node": "Build Run Summary Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verify DNS MX (Cloudflare DoH)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify DNS MX (Cloudflare DoH)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Partner Homepage Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Partner Homepage Context": {
+      "main": [
+        [
+          {
+            "node": "Parse MX, Site Context & Score ICP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse MX, Site Context & Score ICP": {
+      "main": [
+        [
+          {
+            "node": "Qualifies for AI Outreach?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualifies for AI Outreach?": {
+      "main": [
+        [
+          {
+            "node": "AI SDR: Qualify & Draft Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Disqualified Lead for Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model (gpt-4o-mini)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI SDR: Qualify & Draft Email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Email Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI SDR: Qualify & Draft Email",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI SDR: Qualify & Draft Email": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft (Human-in-the-Loop)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail Draft (Human-in-the-Loop)": {
+      "main": [
+        [
+          {
+            "node": "Upsert Qualified Lead to CRM Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Qualified Lead to CRM Sheet": {
+      "main": [
+        [
+          {
+            "node": "Rate Limit Wait (1s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Disqualified Lead for Review": {
+      "main": [
+        [
+          {
+            "node": "Rate Limit Wait (1s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate Limit Wait (1s)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over New Partners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Run Summary Report": {
+      "main": [
+        [
+          {
+            "node": "Notify Team on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
