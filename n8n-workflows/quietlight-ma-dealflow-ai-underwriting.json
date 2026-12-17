@@ -3,25 +3,24 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Online Business M&A Deal-Flow & AI Due Diligence\n\nAutomates daily deal screening on **Quiet Light** by benchmarking active listings against recently sold comps, isolating new listings or price drops, and generating structured AI investment memos with Gmail broker drafts.\n\n### Setup Steps\n1. **Apify Header Auth:** Add `Authorization: Bearer YOUR_APIFY_TOKEN` (free $5/mo tier works with [Quiet Light Scraper](https://apify.com/hassilva/quietlight-listings-scraper)).\n2. **Google Sheets:** Create tabs `Deal_Tracker` and `Deal_Watchlist`, then replace `YOUR_GOOGLE_SHEET_ID` in all 3 Sheets nodes.\n3. **OpenAI, Gmail & Slack:** Attach your credentials and test via the **Investment Mandate Form** with `Max Active Deals = 10`.",
-        "height": 660,
-        "width": 500,
-        "color": 7
+        "content": "## Online Business M&A Deal-Flow & AI Due Diligence\n\n### How it works\nThis workflow helps acquisition entrepreneurs, search funds, and micro-PE buyers automate daily deal screening on **Quiet Light**. Triggered via a web form or daily 8 AM schedule, it pulls live active listings and recently sold comps in parallel via Apify to calculate real category multiple benchmarks. It checks your Google Sheet to isolate only **new listings** or **price drops (>1%)**, runs each actionable deal through **OpenAI (gpt-4o-mini)** with a structured output parser to generate an investment memo and 5 broker diligence questions, creates a human-reviewed **Gmail CIM draft** and **Slack alert** for high-conviction deals, and logs lower-fit deals to a watchlist.\n\n### Setup\n- [ ] Add an **Apify HTTP Header Auth** credential (`Authorization: Bearer YOUR_APIFY_TOKEN`). Apify's free $5/mo tier covers testing [Quiet Light Scraper](https://apify.com/hassilva/quietlight-listings-scraper).\n- [ ] Create a Google Sheet with two tabs named `Deal_Tracker` and `Deal_Watchlist`, connect **Google Sheets OAuth2**, and replace `YOUR_GOOGLE_SHEET_ID` in all 3 Sheets nodes.\n- [ ] Connect your **OpenAI API**, **Gmail OAuth2**, and optional **Slack OAuth2** credentials.\n- [ ] Run a manual test via **Investment Mandate Form** with `Max Active Deals = 10` before enabling the daily schedule.\n\n### Customization\n- Adjust target category, max asking price, minimum SDE, and valuation cap in **Default Acquisition Mandate**.\n- Edit the price-drop threshold (default 1%) in **Detect New Listings & Price Drops**, or customize the underwriting rubric inside **AI M&A Analyst: Underwrite Deal**.",
+        "height": 760,
+        "width": 560
       },
       "id": "sn-ma-00",
-      "name": "Sticky Note - Overview & Setup",
+      "name": "Sticky Note - Main Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -580,
+        -640,
         -180
       ]
     },
     {
       "parameters": {
-        "content": "### Required Before Running\nReplace `YOUR_GOOGLE_SHEET_ID` in all Google Sheets nodes and connect your **Apify Header Auth** credential before activating.",
+        "content": "### Required Before Running\nReplace `YOUR_GOOGLE_SHEET_ID` in all 3 Google Sheets nodes and configure your **Apify Header Auth** credential before activating.",
         "height": 120,
-        "width": 440,
+        "width": 480,
         "color": 3
       },
       "id": "sn-ma-warn",
@@ -29,13 +28,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1520,
+        1500,
         -340
       ]
     },
     {
       "parameters": {
-        "content": "## 1. Capture Investment Mandate\nAccepts ad-hoc acquisition criteria via web form or runs daily defaults on schedule, normalizing price, SDE, and multiple caps.",
+        "content": "## Capture Investment Mandate\n\nCollects acquisition criteria from the form or daily schedule and normalizes budget, SDE, and multiple caps.",
         "height": 620,
         "width": 680,
         "color": 7
@@ -51,7 +50,7 @@
     },
     {
       "parameters": {
-        "content": "## 2. Benchmark Live Deals vs Sold Comps\nPulls active listings and recently sold comps in parallel to calculate category multiple averages and filter deals matching your thesis.",
+        "content": "## Benchmark Active Deals vs Sold Comps\n\nPulls active listings and sold comps in parallel to compute real category multiple averages and filter fits.",
         "height": 620,
         "width": 720,
         "color": 7
@@ -67,7 +66,7 @@
     },
     {
       "parameters": {
-        "content": "## 3. Detect New Listings & Price Drops\nChecks prior snapshots in Google Sheets so only brand-new deals or price drops (>1%) advance, saving LLM tokens.",
+        "content": "## Detect New Listings & Price Drops\n\nCompares live deals against past sheet rows so only brand-new deals or >1% price drops use AI tokens.",
         "height": 620,
         "width": 500,
         "color": 7
@@ -83,7 +82,7 @@
     },
     {
       "parameters": {
-        "content": "## 4. AI M&A Underwriting Memo\nLoops one actionable deal at a time to score valuation vs comps, list key risks, and draft 5 tailored broker due-diligence questions.",
+        "content": "## AI M&A Underwriting Memo\n\nScores each actionable deal against your thesis and outputs structured risks, valuation notes, and 5 broker questions.",
         "height": 760,
         "width": 840,
         "color": 7
@@ -99,7 +98,7 @@
     },
     {
       "parameters": {
-        "content": "## 5. Draft Broker Inquiries, Log & Alert\nHigh-conviction deals create a human-reviewed Gmail CIM draft and Slack alert; watchlist deals log separately; a daily summary posts on completion.",
+        "content": "## Draft Broker CIMs, Log & Alert\n\nCreates Gmail drafts and Slack alerts for high-conviction deals, archives watchlist items, and posts a daily digest.",
         "height": 820,
         "width": 1240,
         "color": 7
